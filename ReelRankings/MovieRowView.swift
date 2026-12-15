@@ -20,6 +20,7 @@ struct MovieRowView: View {
                 .foregroundStyle(Color.gold)
                 .frame(width: 24, alignment: .trailing)
                 .padding(.top, 9)
+                .accessibilityHidden(true)
 
             Button(action: onToggleSeen) {
                 seenIcon
@@ -53,6 +54,7 @@ struct MovieRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
+            .accessibilityLabel("\(rank). \(movie.title)")
             .accessibilityHint("Shows film details")
         }
         .padding(.leading, 4)

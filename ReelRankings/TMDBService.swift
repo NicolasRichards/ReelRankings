@@ -13,6 +13,15 @@ final class TMDBService {
 
     // MARK: - Requests
 
+    private func makeURL(_ path: String, queryItems: [URLQueryItem]) throws -> URL {
+        guard var components = URLComponents(string: "\(Config.tmdbBaseURL)\(path)") else {
+            throw TMDBError.badURL
+        }
+        components.queryItems = queryItems
+        guard let url = components.url else { throw TMDBError.badURL }
+        return url
+    }
+
     /// Every request goes through here. TMDB's error replies (rate limit, bad
     /// key, server error) are JSON bodies that can still decode into an
     /// all-optional model, so a non-2xx status has to be turned into a throw.
@@ -25,15 +34,14 @@ final class TMDBService {
     }
 
     private func discover(year: Int, sort: String) async throws -> [MovieResult] {
-        var components = URLComponents(string: "\(Config.tmdbBaseURL)/discover/movie")!
-        components.queryItems = [
+        let url = try makeURL("/discover/movie", queryItems: [
             URLQueryItem(name: "api_key", value: Config.tmdbAPIKey),
             URLQueryItem(name: "primary_release_year", value: "\(year)"),
             URLQueryItem(name: "sort_by", value: sort),
             URLQueryItem(name: "vote_count.gte", value: "50"),
             URLQueryItem(name: "page", value: "1")
-        ]
-        let data = try await fetchData(from: components.url!)
+        ])
+        let data = try await fetchData(from: url)
         return try JSONDecoder().decode(MovieDiscoverResponse.self, from: data).results
     }
 
@@ -90,7 +98,7 @@ final class TMDBService {
         if let failure { throw failure }
         return verified
             .sorted { $0.1 > $1.1 }
-            .map { Movie($0.0, revenue: $0.1) }
+            .map { Movie($0.0) }
     }
 
     /// The film's revenue, or nil when TMDB has no figure for it (including a
@@ -109,13 +117,12 @@ final class TMDBService {
     // MARK: - Search
 
     func searchMovies(query: String) async throws -> [MovieSearchResult] {
-        var components = URLComponents(string: "\(Config.tmdbBaseURL)/search/movie")!
-        components.queryItems = [
+        let url = try makeURL("/search/movie", queryItems: [
             URLQueryItem(name: "api_key", value: Config.tmdbAPIKey),
             URLQueryItem(name: "query", value: query),
             URLQueryItem(name: "include_adult", value: "false")
-        ]
-        let data = try await fetchData(from: components.url!)
+        ])
+        let data = try await fetchData(from: url)
         let response = try JSONDecoder().decode(MovieSearchResponse.self, from: data)
         return response.results
     }
@@ -124,12 +131,11 @@ final class TMDBService {
 
     /// One request per tapped film; `credits` rides along via append_to_response.
     func fetchFilmDetail(id: Int) async throws -> FilmDetail {
-        var components = URLComponents(string: "\(Config.tmdbBaseURL)/movie/\(id)")!
-        components.queryItems = [
+        let url = try makeURL("/movie/\(id)", queryItems: [
             URLQueryItem(name: "api_key", value: Config.tmdbAPIKey),
             URLQueryItem(name: "append_to_response", value: "credits")
-        ]
-        let data = try await fetchData(from: components.url!)
+        ])
+        let data = try await fetchData(from: url)
         let response = try JSONDecoder().decode(FilmDetailResponse.self, from: data)
         return FilmDetail(response: response)
     }
@@ -158,6 +164,7 @@ final class TMDBService {
 
 enum TMDBError: Error {
     case badStatus(Int)
+    case badURL
 }
 
 // MARK: - Private Decodable types
@@ -174,9 +181,8 @@ struct MovieResult: Decodable, Sendable {
 }
 
 private extension Movie {
-    init(_ result: MovieResult, revenue: Int? = nil) {
-        self.init(id: result.id, title: result.title, revenue: revenue ?? result.revenue ?? 0,
-                  voteCount: result.vote_count ?? 0)
+    init(_ result: MovieResult) {
+        self.init(id: result.id, title: result.title, voteCount: result.vote_count ?? 0)
     }
 }
 

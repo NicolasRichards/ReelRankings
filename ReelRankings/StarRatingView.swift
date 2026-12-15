@@ -14,5 +14,15 @@ struct StarRatingView: View {
                     }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("My Rating")
+        .accessibilityValue(rating == 0 ? "Unrated" : "\(rating) of 5 stars")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: rating = min(5, rating + 1)
+            case .decrement: rating = max(0, rating - 1)
+            @unknown default: break
+            }
+        }
     }
 }
