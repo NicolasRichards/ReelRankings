@@ -45,7 +45,9 @@ final class TipJar {
         defer { isLoading = false }
         do {
             let loaded = try await Product.products(for: Self.productIDs)
-            products = loaded.sorted { $0.price < $1.price }
+            if loaded.count > products.count {
+                products = loaded.sorted { $0.price < $1.price }
+            }
             loadFailed = products.count < Self.productIDs.count
         } catch {
             loadFailed = true

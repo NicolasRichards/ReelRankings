@@ -26,11 +26,13 @@ struct MyFilmsView: View {
             let grouped = Dictionary(grouping: seen, by: { $0.year })
             return grouped.keys.sorted(by: >).map { year in
                 let sorted = grouped[year]!.sorted { a, b in
-                    // rated above unrated, then higher rating first
-                    if a.userRating == b.userRating { return false }
-                    if a.userRating == 0 { return false }
-                    if b.userRating == 0 { return true }
-                    return a.userRating > b.userRating
+                    // rated above unrated, then higher rating first, then by title
+                    if a.userRating != b.userRating {
+                        if a.userRating == 0 { return false }
+                        if b.userRating == 0 { return true }
+                        return a.userRating > b.userRating
+                    }
+                    return a.title < b.title
                 }
                 return (label: String(year), movies: sorted)
             }
