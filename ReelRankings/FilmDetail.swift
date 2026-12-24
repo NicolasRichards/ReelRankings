@@ -54,7 +54,7 @@ struct FilmDetail: Codable, Sendable {
         posterPath.flatMap { URL(string: "\(Config.tmdbImageBaseURL)/\(width)\($0)") }
     }
 
-    func backdropURL(width: String = "w780") -> URL? {
+    func backdropURL(width: String = "w1280") -> URL? {
         backdropPath.flatMap { URL(string: "\(Config.tmdbImageBaseURL)/\(width)\($0)") }
     }
 

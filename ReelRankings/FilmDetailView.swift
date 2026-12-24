@@ -15,6 +15,9 @@ struct FilmDetailView: View {
     @State private var loadFailed = false
     @State private var saveFailed = false
 
+    /// Room for the five stars and their label on one line
+    @ScaledMetric private var controlsWidth: CGFloat = 264
+
     private let service = TMDBService()
 
     init(movie: Movie, year: Int, rankings: [FilmRanking]) {
@@ -30,56 +33,80 @@ struct FilmDetailView: View {
     private var isOnWatchlist: Bool { record?.isOnWatchlist == true }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Color(white: 0.07).ignoresSafeArea()
+        GeometryReader { sheet in
+            let controlsBeside = controlsFitBesideTitle(in: sheet.size.width)
+            ZStack(alignment: .topTrailing) {
+                Color(white: 0.07).ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    backdrop
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, detail?.backdropURL() == nil ? 56 : 0)
-                    if !rankings.isEmpty {
-                        rankingsView
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        backdrop(width: sheet.size.width,
+                                 height: backdropHeight(in: sheet.size, controlsBeside: controlsBeside))
+                        header(controlsBeside: controlsBeside)
+                            .padding(.horizontal, 20)
+                            .padding(.top, detail?.backdropURL() == nil ? 56 : 0)
+                        if !rankings.isEmpty {
+                            rankingsView
+                                .padding(.horizontal, 20)
+                        }
+                        if !controlsBeside {
+                            myFilmsControls
+                                .padding(.horizontal, 20)
+                        }
+                        filmInfo
                             .padding(.horizontal, 20)
                     }
-                    myFilmsControls
-                        .padding(.horizontal, 20)
-                    filmInfo
-                        .padding(.horizontal, 20)
+                    .padding(.bottom, 32)
                 }
-                .padding(.bottom, 32)
-            }
 
-            Button("Done") { dismiss() }
-                .font(.headline)
-                .foregroundStyle(Color.gold)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(.top, 12)
-                .padding(.trailing, 16)
+                Button("Done") { dismiss() }
+                    .font(.headline)
+                    .foregroundStyle(Color.gold)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.top, 12)
+                    .padding(.trailing, 16)
+            }
         }
         .preferredColorScheme(.dark)
         .saveFailedAlert(isPresented: $saveFailed)
         .task { await load() }
     }
 
+    // MARK: - Layout
+
+    /// True where the My Films controls can sit beside the poster and still
+    /// leave the title a readable width.
+    private func controlsFitBesideTitle(in width: CGFloat) -> Bool {
+        width - 40 - 110 - 32 - controlsWidth >= 190
+    }
+
+    /// The photo is 16:9, but the My Films controls should show without
+    /// scrolling. Below the title they leave it 180 points in the ~650pt-tall
+    /// iPad form sheet, even for films with a two-line title and a tagline.
+    /// Beside the title they leave whatever the rest of the page doesn't need.
+    private func backdropHeight(in sheet: CGSize, controlsBeside: Bool) -> CGFloat {
+        guard controlsBeside else { return 180 }
+        return max(180, min(sheet.width * 9 / 16, sheet.height - 330))
+    }
+
     // MARK: - Header
 
     @ViewBuilder
-    private var backdrop: some View {
+    private func backdrop(width: CGFloat, height: CGFloat) -> some View {
         if let url = detail?.backdropURL() {
+            // Whatever doesn't fit is cropped evenly, except that no more than
+            // an eighth comes off the top, where the faces usually are
+            let fullHeight = width * 9 / 16
+            let shift = max(0, (fullHeight - height) / 2 - fullHeight / 8)
             AsyncImage(url: url) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
+                image.resizable().aspectRatio(contentMode: .fill).offset(y: shift)
             } placeholder: {
                 Color(white: 0.12)
             }
-            // Fixed height rather than 16:9 so the My Films controls stay
-            // above the fold in the ~650pt-tall iPad form sheet, even for
-            // films with a two-line title and a tagline
             .frame(maxWidth: .infinity)
-            .frame(height: 180)
+            .frame(height: height)
             .clipped()
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [.clear, Color(white: 0.07)], startPoint: .top, endPoint: .bottom)
@@ -89,7 +116,7 @@ struct FilmDetailView: View {
         }
     }
 
-    private var header: some View {
+    private func header(controlsBeside: Bool) -> some View {
         HStack(alignment: .top, spacing: 16) {
             poster
 
@@ -120,6 +147,11 @@ struct FilmDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if controlsBeside {
+                myFilmsControls
+                    .frame(width: controlsWidth)
+            }
         }
     }
 
