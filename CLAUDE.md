@@ -16,7 +16,7 @@ The owner runs Claude Code locally on a Mac, in this folder, and opens the proje
 
 - `ReelRankings/`: app entry, `ContentView` + `ContentViewModel` (year wheel, the two lists), `MovieListView`, `MovieRowView`, `FilmDetail` + `FilmDetailView` (one `movie/{id}?append_to_response=credits` call, cached as JSON in Caches), `MovieSearchView`, `MyFilmsView`, `StarRatingView`, `TMDBService`, `UserMovie` (SwiftData model), `Config`, `TipJar`, `ReelRankings.storekit`
 - `index.html` at the repo root: GitHub Pages privacy and support page
-- App Store screenshots and icon PNGs at the repo root
+- App Store screenshots and icon PNGs at the repo root; the iPhone Duo and newer iPad sets are in `AppStoreScreenshots/`
 
 ## Conventions and gotchas
 
