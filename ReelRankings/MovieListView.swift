@@ -43,6 +43,7 @@ private struct BlankMovieRowView: View {
                 .font(.caption.monospaced())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Color.gold.opacity(0.35))
                 .frame(width: 24, alignment: .trailing)
                 .padding(.top, 9)

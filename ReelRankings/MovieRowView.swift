@@ -17,6 +17,9 @@ struct MovieRowView: View {
                 .font(.caption.monospaced())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                // Shrinks to fit the width only: a short list offers its rows
+                // little height, and the first ranks shrank to fit that too
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Color.gold)
                 .frame(width: 24, alignment: .trailing)
                 .padding(.top, 9)
